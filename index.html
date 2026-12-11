@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fomento Awards 2026 — Votación Oficial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Outfit', sans-serif; }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
+
+  <!-- Barra superior fija de progreso -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Edición 2026</span>
+        <h1 class="text-lg font-extrabold leading-tight">🏆 Fomento Awards</h1>
+      </div>
+      <div class="text-right">
+        <span id="contador-texto" class="text-xs font-semibold text-slate-400">0 / 25 listas</span>
+        <div class="w-32 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+          <div id="barra-progreso" class="h-full gold-gradient transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor principal -->
+  <main class="max-w-2xl mx-auto px-4 pt-6">
+
+    <!-- Banner de bienvenida -->
+    <div id="intro-box" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 mb-6 shadow-lg">
+      <p class="text-sm text-slate-300 leading-relaxed">
+        ¡Llegó el momento de elegir a los protagonistas del año! Tu voto es <strong class="text-amber-400">100 % anónimo y secreto</strong>. Nadie podrá ver los resultados parciales hasta la ceremonia del <strong class="text-white">28 de diciembre</strong>.
+      </p>
+    </div>
+
+    <!-- Pantalla si ya votó -->
+    <div id="pantalla-final" class="hidden bg-slate-900 border border-emerald-500/40 rounded-2xl p-8 text-center shadow-xl my-8">
+      <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-4 text-3xl">
+        ✓
+      </div>
+      <h2 class="text-2xl font-extrabold text-white mb-2">¡Voto secreto registrado!</h2>
+      <p class="text-slate-300 text-sm max-w-md mx-auto leading-relaxed">
+        Tus respuestas se guardaron de forma anónima. Los resultados permanecerán ocultos hasta la premiación del 28 de diciembre.
+      </p>
+    </div>
+
+    <!-- Formulario de votación -->
+    <form id="form-votacion" class="space-y-8" novalidate>
+      <div id="contenedor-categorias" class="space-y-6"></div>
+
+      <div class="pt-4">
+        <button
+          type="submit"
+          id="btn-enviar"
+          class="w-full gold-gradient text-slate-950 font-extrabold text-base py-4 px-6 rounded-xl shadow-lg hover:brightness-110 active:scale-[0.99] transition cursor-pointer"
+        >
+          Enviar mi voto secreto
+        </button>
+        <p id="mensaje-error" class="hidden text-center text-rose-400 text-sm font-semibold mt-3">
+          Faltan categorías por responder. Revisa las marcadas en rojo.
+        </p>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN: Pega aquí la URL de tu Google Apps Script (Paso 2)
+    // Si la dejas vacía, funcionará en "Modo Prueba Local" para que revises el diseño.
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwwKCe4q1XmVuUhWIYg6inYTfrCjq8qOxRcBVkhySD-nU1OhGolJCms2bkJ23BOiv4-WA/exec";
+
+    // Lista completa del equipo (para desplegables de Orgullo de Fomento)
+    const EQUIPO_COMPLETO = [
+      "Barbara Vargas",
+      "Brenda Fica",
+      "Carol Yaite",
+      "Cristobal Acevedo",
+      "Elizabeth Donoso",
+      "Felipe Biso",
+      "Iván Rojas",
+      "Jerom Aquim",
+      "Jessica Saldivar",
+      "Marcelo Lippi",
+      "Maria Jose Marchant",
+      "Natalia Garcia",
+      "Natalie Bustos",
+      "Pablo Arratia",
+      "Pamela Moreno",
+      "Sandra Jorquera",
+      "Vanessa Ahumada"
+    ];
+
+    // Base de datos de categorías y nominados
+    const CATEGORIAS = [
+      // --- BLOQUE 1: SIN FILTRO ---
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Te lo mando altiro"',
+        descripcion: "Para el maestro o maestra de la procrastinación.",
+        tipo: "radio",
+        opciones: ["Brenda Fica", "Pablo Arratia", "Carol Yaite", "Felipe Biso"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Alérgico al Excel"',
+        descripcion: "Para quien sufre con las bases de datos.",
+        tipo: "radio",
+        opciones: ["Marcelo Lippi", "Natalia Garcia", "Elizabeth Donoso", "Carol Yaite"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Radar del bajón"',
+        descripcion: "Siempre tiene hambre, maneja el inventario de todos los que tienen comida.",
+        tipo: "radio",
+        opciones: ["Cristobal Acevedo", "Iván Rojas", "Pablo Arratia", "Jessica Saldivar"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Sobreviviente de la burocracia"',
+        descripcion: "Para quienes han sobrevivido muchos años intentando la firma de decreto.",
+        tipo: "radio",
+        opciones: ["Pablo Arratia", "Pamela Moreno", "Carol Yaite", "Jessica Saldivar"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Falla técnica permanente"',
+        descripcion: "Siempre tiene problemas con la impresora, se le cae el internet, se le echa a perder el auto, se le pasa la micro, pierde las llaves, etc.",
+        tipo: "radio",
+        opciones: ["Sandra Jorquera", "Vanessa Ahumada", "Natalie Bustos", "Jessica Saldivar"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Subtítulo en la cara"',
+        descripcion: "Si tiene un mal día su cara lo transmite en vivo.",
+        tipo: "radio",
+        opciones: ["Elizabeth Donoso", "Maria Jose Marchant", "Pablo Arratia", "Pamela Moreno"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Arqueólogo/a de escritorio"',
+        descripcion: "Su puesto de trabajo es un ecosistema propio donde conviven más papeles que personas.",
+        tipo: "radio",
+        opciones: ["Carol Yaite", "Natalie Bustos", "Elizabeth Donoso", "Pablo Arratia"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "En cinco minutos llego"',
+        descripcion: "Siempre está llegando.",
+        tipo: "radio",
+        opciones: ["Cristobal Acevedo", "Iván Rojas", "Felipe Biso", "Barbara Vargas"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El/La GPS Humano"',
+        descripcion: "Lo que le preguntes sabe dónde está.",
+        tipo: "radio",
+        opciones: ["Vanessa Ahumada", "Pamela Moreno", "Natalie Bustos", "Maria Jose Marchant"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El/La detectora de chisme"',
+        descripcion: "Siempre está al tanto de todo.",
+        tipo: "radio",
+        opciones: ["Felipe Biso", "Vanessa Ahumada", "Maria Jose Marchant", "Carol Yaite"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El cafetera andante"',
+        descripcion: "No funciona sin su dosis diaria.",
+        tipo: "radio",
+        opciones: ["Pablo Arratia", "Carol Yaite", "Iván Rojas", "Sandra Jorquera"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El pasarela de moda"',
+        descripcion: "Siempre marcando tendencia y estilo en la oficina.",
+        tipo: "radio",
+        opciones: ["Jessica Saldivar", "Vanessa Ahumada", "Pamela Moreno", "Cristobal Acevedo", "Brenda Fica", "Pablo Arratia", "Iván Rojas"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El lado misterioso de la oficina"',
+        descripcion: "Nunca sabes qué está tramando.",
+        tipo: "radio",
+        opciones: ["Jerom Aquim", "Felipe Biso", "Carol Yaite", "Pamela Moreno"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Piduye en el culo"',
+        descripcion: "Nunca lo pillas quieto.",
+        tipo: "radio",
+        opciones: ["Cristobal Acevedo", "Iván Rojas", "Sandra Jorquera", "Pablo Arratia"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Ojitos Alegres"',
+        descripcion: "El mirón de la oficina.",
+        tipo: "radio",
+        opciones: ["Marcelo Lippi", "Felipe Biso", "Maria Jose Marchant", "Jessica Saldivar"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "El 10"',
+        descripcion: "Donde lo pongas funciona.",
+        tipo: "radio",
+        opciones: ["Jerom Aquim", "Cristobal Acevedo", "Iván Rojas", "Natalia Garcia"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "Raíces"',
+        descripcion: "No se para ni cuando tiembla.",
+        tipo: "radio",
+        opciones: ["Natalie Bustos", "Elizabeth Donoso", "Natalia Garcia", "Carol Yaite"]
+      },
+      {
+        bloque: "Sin Filtro",
+        titulo: 'Premio "10.000 pasos diarios"',
+        descripcion: "Camina más que Forrest Gump.",
+        tipo: "radio",
+        opciones: ["Jerom Aquim", "Jessica Saldivar", "Natalia Garcia", "Carol Yaite"]
+      },
+
+      // --- BLOQUE 2: ORGULLO DE FOMENTO ---
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Espíritu Apañador, el Mejor Compañero"',
+        descripcion: "Recibe regalo especial. Elige a quien siempre está dispuesto a ayudar.",
+        tipo: "select",
+        opciones: EQUIPO_COMPLETO
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Mente Brillante / El innovador de Fomento"',
+        descripcion: "Quien siempre aporta ideas creativas y soluciones distintas.",
+        tipo: "select",
+        opciones: EQUIPO_COMPLETO
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Apagafuegos Oficial, el resuelve todo"',
+        descripcion: "Quien salva cualquier imprevisto en terreno o en oficina.",
+        tipo: "select",
+        opciones: EQUIPO_COMPLETO
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Video más viral de Fomento"',
+        descripcion: "Escribe cuál fue el mejor video o quién protagonizó el momento más viral del año.",
+        tipo: "texto",
+        placeholder: "Ej: Video de la feria / Reel de..."
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "El equipo del año"',
+        descripcion: "Escribe qué unidad, programa o dupla destacó más este 2026.",
+        tipo: "texto",
+        placeholder: "Ej: Turismo / OMIL / Emprendimiento..."
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Revelación del año"',
+        descripcion: "Quien sorprendió a todos con su desempeño y adaptación este año.",
+        tipo: "select",
+        opciones: EQUIPO_COMPLETO
+      },
+      {
+        bloque: "Orgullo de Fomento",
+        titulo: 'Premio "Mejor funcionario Fomento 2026"',
+        descripcion: "El reconocimiento máximo del año por compromiso y gestión.",
+        tipo: "select",
+        opciones: EQUIPO_COMPLETO
+      }
+    ];
+
+    const CLAVE_VOTO_LOCAL = "fomento_awards_2026_enviado";
+    const contenedor = document.getElementById("contenedor-categorias");
+    const form = document.getElementById("form-votacion");
+    const pantallaFinal = document.getElementById("pantalla-final");
+    const introBox = document.getElementById("intro-box");
+
+    // Verificar si ya votó desde este navegador
+    if (localStorage.getItem(CLAVE_VOTO_LOCAL) === "true") {
+      mostrarConfirmacion();
+    } else {
+      renderizarCategorias();
+    }
+
+    function renderizarCategorias() {
+      let bloqueActual = "";
+
+      CATEGORIAS.forEach((cat, idx) => {
+        // Separador de bloque
+        if (cat.bloque !== bloqueActual) {
+          bloqueActual = cat.bloque;
+          const bannerBloque = document.createElement("div");
+          bannerBloque.className = "pt-4 pb-1 flex items-center gap-3";
+          bannerBloque.innerHTML = `
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+              bloqueActual === "Sin Filtro"
+                ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                : "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+            }">
+              Categorías ${bloqueActual}
+            </span>
+            <div class="h-px bg-slate-800 flex-1"></div>
+          `;
+          contenedor.appendChild(bannerBloque);
+        }
+
+        const card = document.createElement("section");
+        card.id = `card-${idx}`;
+        card.className = "bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-colors";
+
+        let htmlOpciones = "";
+
+        if (cat.tipo === "radio") {
+          htmlOpciones = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">` +
+            cat.opciones.map((opcion) => `
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-amber-500/50 cursor-pointer transition select-none">
+                <input type="radio" name="cat_${idx}" value="${opcion}" class="w-4 h-4 accent-amber-500" onchange="actualizarProgreso(${idx})">
+                <span class="text-sm font-medium text-slate-200">${opcion}</span>
+              </label>
+            `).join("") +
+          `</div>`;
+        } else if (cat.tipo === "select") {
+          htmlOpciones = `
+            <div class="mt-4">
+              <select name="cat_${idx}" onchange="actualizarProgreso(${idx})" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-amber-500">
+                <option value="">— Selecciona un integrante del equipo —</option>
+                ${cat.opciones.map(op => `<option value="${op}">${op}</option>`).join("")}
+              </select>
+            </div>
+          `;
+        } else if (cat.tipo === "texto") {
+          htmlOpciones = `
+            <div class="mt-4">
+              <input type="text" name="cat_${idx}" oninput="actualizarProgreso(${idx})" placeholder="${cat.placeholder}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500">#${idx + 1}</span>
+              <h3 class="text-base sm:text-lg font-bold text-white">${cat.titulo}</h3>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">${cat.descripcion}</p>
+            </div>
+          </div>
+          ${htmlOpciones}
+        `;
+
+        contenedor.appendChild(card);
+      });
+    }
+
+    function obtenerRespuesta(idx) {
+      const cat = CATEGORIAS[idx];
+      if (cat.tipo === "radio") {
+        const seleccionado = document.querySelector(`input[name="cat_${idx}"]:checked`);
+        return seleccionado ? seleccionado.value : "";
+      } else {
+        const campo = document.querySelector(`[name="cat_${idx}"]`);
+        return campo ? campo.value.trim() : "";
+      }
+    }
+
+    function actualizarProgreso(idx) {
+      const card = document.getElementById(`card-${idx}`);
+      if (obtenerRespuesta(idx) !== "") {
+        card.classList.remove("border-rose-500");
+        card.classList.add("border-slate-800");
+      }
+
+      let respondidas = 0;
+      CATEGORIAS.forEach((_, i) => {
+        if (obtenerRespuesta(i) !== "") respondidas++;
+      });
+
+      const porcentaje = Math.round((respondidas / CATEGORIAS.length) * 100);
+      document.getElementById("contador-texto").textContent = `${respondidas} / ${CATEGORIAS.length} listas`;
+      document.getElementById("barra-progreso").style.width = `${porcentaje}%`;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mensajeError = document.getElementById("mensaje-error");
+      let primerIncompleto = null;
+      const headers = [];
+      const values = [];
+
+      CATEGORIAS.forEach((cat, idx) => {
+        const val = obtenerRespuesta(idx);
+        const card = document.getElementById(`card-${idx}`);
+        if (!val) {
+          card.classList.remove("border-slate-800");
+          card.classList.add("border-rose-500");
+          if (!primerIncompleto) primerIncompleto = card;
+        } else {
+          headers.push(cat.titulo);
+          values.push(val);
+        }
+      });
+
+      if (primerIncompleto) {
+        mensajeError.classList.remove("hidden");
+        primerIncompleto.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      mensajeError.classList.add("hidden");
+      const btn = document.getElementById("btn-enviar");
+      btn.disabled = true;
+      btn.textContent = "Registrando voto secreto...";
+
+      try {
+        if (SCRIPT_URL) {
+          await fetch(SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ headers, values })
+          });
+        } else {
+          // Simulación si aún no conectas Google Sheets
+          await new Promise((r) => setTimeout(r, 700));
+        }
+
+        localStorage.setItem(CLAVE_VOTO_LOCAL, "true");
+        mostrarConfirmacion();
+      } catch (err) {
+        alert("Hubo un problema de conexión. Intenta nuevamente.");
+        btn.disabled = false;
+        btn.textContent = "Enviar mi voto secreto";
+      }
+    });
+
+    function mostrarConfirmacion() {
+      form.classList.add("hidden");
+      introBox.classList.add("hidden");
+      pantallaFinal.classList.remove("hidden");
+      document.getElementById("contador-texto").textContent = "Voto enviado";
+      document.getElementById("barra-progreso").style.width = "100%";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
